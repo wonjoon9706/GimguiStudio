@@ -154,8 +154,8 @@
 - 현재 운행 ID의 전체 청취 확인 대본만 사용한다. 타임코드가 없어 부분 청취 구간→문장 매핑이나 해당 오디오 구간 점프는 제공하지 않는다. 제목만으로 문제를 생성하지 않는다.
 - QuizCoordinator가 중복 요청/운행 변경/주차 해제를 검사한다. 주행/신호 불명 시 화면 숨김과 생성 취소·이전 응답 무시, 답안 변경 차단. 기존 TripPlaybackGuard로 안내/퀴즈 동안 오디오 일시정지 유지, 자동 재개 없음.
 - Room에 문제·출처 대본·선택 답·정답 확인 여부·현재 인덱스를 운행/문제 수별로 저장한다. 같은 퀴즈는 재생성하지 않고 복원한다. MY POT의 최근 운행 퀴즈에서 이전에 사용한 문제 수를 선택하면 이어풀기/결과 확인 가능.
-- 공급자 미지정으로 OpenAI를 기본 구성했다. 앱 QuizApi → PC 로컬 Node 중계 서버 → OpenAI Responses API/Structured Outputs. 기본 모델 gpt-4.1-mini, 서버 OPENAI_MODEL로 변경. 실제 키/호출 검증은 별도다.
-- 키는 quiz-server/.env OPENAI_API_KEY에만 설정한다. 앱 BuildConfig에는 중계 주소(QUIZ_API_URL)만 둔다. .env는 기존 .gitignore로 제외한다. debug만 에뮬레이터/루프백 HTTP 허용, release는 HTTPS 서버 필요. 로컬 서버는 127.0.0.1 전용이며 공용 배포용 인증/운영은 제외한다.
+- 앱 QuizApi → Node 중계 서버 → OpenAI Responses API/Structured Outputs. 기본 모델 gpt-4.1-mini. 2026-11-15 AWS Lightsail Docker+Caddy의 https://api.potquest.app/quiz에 연결해 실제 한글 문제 생성·앱 검증 성공. 기본 로컬 개발 주소는 유지하며 제출 빌드는 local.properties의 HTTPS 주소를 사용한다.
+- OpenAI 키는 서버 .env/환경 변수에만 둔다. 사용자 승인된 로그인 없는 심사용 공통 QUIZ_ACCESS_TOKEN은 앱 BuildConfig에 포함되므로 추출 가능하며 강한 사용자 인증이 아니다. 실제 토큰/키는 Git·로그에 기록하지 않는다. 외부 Docker는 HOST=0.0.0.0, 호스트 포트는 루프백8787로만 공개하고 Caddy가 HTTPS443으로 중계한다. 기본 동시1건·프로세스당 생성 시도100회이며 재시작 시 초기화되므로 영구 비용 한도는 아니다.
 - 서버/앱이 운행·문제 수·보기·출처·중복·대본 근거를 검증한다. 2026-11-14부터 정답 보기의 인용 내 문자 일치 조건은 제거하고, 근거 2~600자 및 공백/문장부호 정규화로 완화했다. 숫자 내 소수점/구분 기호는 보존한다. 의미적 출제 정확성은 실제 LLM 검증이 필요하다. 거부/불완전/근거 부족/통신 실패는 오류와 수동 재시도로 처리하며 예시 문제로 대체하지 않는다.
 - 설정/실행/API 계약: quiz-server/README.md. 테스트 서버 응답과 실제 LLM 성공을 구분한다.
 

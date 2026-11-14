@@ -357,6 +357,11 @@
 - 공통 토큰 추출 위험 안내 후 사용자가 로그인 없는 방식을 선택함. BuildConfig.QUIZ_ACCESS_TOKEN(로컬 설정, 기본빈값)과 QuizApi Authorization 전송 구현. OpenAI 키는 앱에 포함하지 않음. 서버 인증·호출 시도 상한 테스트 포함 node --test 10개 통과.
 - 실제 토큰/HTTPS 주소 설정·AWS 컨테이너 실행·Caddy 전환·외부 실제 출제·최종 APK는 아직 미완료. 시연 토큰은 강한 사용자 인증이 아니며 MAX_GENERATIONS는 재시작 시 초기화된다.
 
+## AWS HTTPS 실제 앱 출제 검증 (2026-11-15)
+- 사용자 직접 작업으로 Docker 실행·potquest.app 구매/Cloudflare A레코드·Caddy api.potquest.app 전환·443 방화벽 개방. 외부 PC 직접 GET /health 200 및 무토큰 POST /quiz 401 확인. 사용자 서버 테스트에서 실제 문제1개 HTTP200 확인.
+- 사용자가 local.properties에 HTTPS 주소/시연 토큰 입력 후 assembleDebug·assembleDebugAndroidTest 성공. Pleos v2.1.0 부팅 후 user10 덮어 설치, opt-in CloudQuizSmokeTest(cloudSmoke=true) 직접 계측 OK(1 test): 앱 기본 QuizApi로 실제 HTTPS/토큰 인증·OpenAI 한글1문제·출처/보기/근거 검증 성공. 사용자 Room 데이터 변경 없음. 테스트는 기본실행 시 skip, 명시적 플래그에서만 유료 호출.
+- 검증한 설정의 POTQUEST-cloud-demo.apk를 debug 산출물 폴더에 생성. Debug 시연용 서명이며 공식 제출 규격/Release 키는 미확인. 실제 운행 종료부터 전체 풀이·결과까지의 클라우드 UI 수동 회귀와 출제 품질/부하·재시작/갱신은 추가 검증 대상. 기존 재청취 완료0개 필터 문제도 유지.
+
 ## 다음 작업
 - 중계 서버 .env 키 설정·실행 후 실제 OpenAI 문제 생성과 출제 품질/지연, 주행 중 취소·앱 재시작 후 재개를 확인한다. 현재 운행 범위와 주차 잠금은 유지한다.
 - 차량 미디어 위젯의 표시/소스 선택 계약 확인 및 연동 검증을 진행한다.
