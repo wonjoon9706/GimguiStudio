@@ -22,23 +22,38 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // 오디(Odii) 인증키는 각 PC의 local.properties에만 둔다. 커밋하지 않는다.
+        // 외부 API 키는 서버 전용. 앱에는 서버 주소만 포함한다.
         val localProperties = Properties().apply {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
         }
-        val odiiKey = localProperties.getProperty("ODII_SERVICE_KEY", "").replace("\"", "")
-        buildConfigField("String", "ODII_SERVICE_KEY", "\"$odiiKey\"")
+        buildConfigField("String", "ODII_API_URL", "\"https://api.potquest.app/odii\"")
         val quizUrl = localProperties.getProperty("QUIZ_API_URL", "http://10.0.2.2:8787/quiz")
             .replace("\\", "\\\\").replace("\"", "\\\"")
         buildConfigField("String", "QUIZ_API_URL", "\"$quizUrl\"")
         // 심사용 공통 토큰은 APK에서 추출 가능. OpenAI 키와 별개이며 서버에서 교체한다.
-        val quizToken = localProperties.getProperty("QUIZ_ACCESS_TOKEN", "")
-            .replace("\\", "\\\\").replace("\"", "\\\"")
+        val quizToken = "" // Public demo: abuse limits live on the server, no shared APK credential.
         buildConfigField("String", "QUIZ_ACCESS_TOKEN", "\"$quizToken\"")
     }
 
+    // 제출용 서명 정보는 Git에서 제외한 PC별 파일에서만 읽는다.
+    val signingProperties = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    signingConfigs {
+        if (signingProperties.isNotEmpty()) {
+            create("submission") {
+                storeFile = rootProject.file(signingProperties.getProperty("storeFile"))
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (signingProperties.isNotEmpty()) {
+                signingConfig = signingConfigs.getByName("submission")
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

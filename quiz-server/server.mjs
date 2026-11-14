@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+import { protection, LimitError } from './protection.mjs';
+import { odiiProxy } from './odii.mjs';
 
 export class QuizError extends Error {
   constructor(status, code) { super(code); this.status = status; }
@@ -106,18 +108,36 @@ export function createQuizServer({
   model = process.env.OPENAI_MODEL || 'gpt-4.1-mini',
   accessToken = process.env.QUIZ_ACCESS_TOKEN || '',
   maxGenerations = Number(process.env.MAX_GENERATIONS || 100),
+  publicDemo = process.env.PUBLIC_DEMO === 'true',
+  usageFile = process.env.USAGE_FILE,
+  maxDaily = Number(process.env.MAX_DAILY_GENERATIONS || 30),
+  trustProxy = process.env.TRUST_PROXY === 'true',
+  odiiKey = process.env.ODII_SERVICE_KEY || '',
   fetchImpl = globalThis.fetch
 } = {}) {
   if (!Number.isInteger(maxGenerations) || maxGenerations < 1) throw new Error('INVALID_GENERATION_LIMIT');
-  let generations = 0; // Per process: restarts reset this emergency cap.
+  if (publicDemo && (!usageFile || !odiiKey)) throw new Error('PUBLIC_DEMO_REQUIRES_USAGE_FILE_AND_ODII_KEY');
+  const guard = protection({ file: usageFile, maxTotal: maxGenerations, maxDaily, trustProxy });
+  const odii = odiiProxy({ key: odiiKey, fetchImpl, guard });
   let busy = false;
   return createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
     if (req.url === '/health' && req.method === 'GET') {
-      reply(res, 200, { ready: Boolean(apiKey), provider: 'openai', quizMode: 'prepare-up-to-10', validation: 'light-evidence-v1' }); return;
+      reply(res, 200, { ready: Boolean(apiKey), provider: 'openai', quizMode: 'prepare-up-to-10', validation: 'light-evidence-v1', protection: 'durable-limits-v1', odiiReady: Boolean(odiiKey), publicDemo }); return;
+    }
+    if (url.pathname.startsWith('/odii/')) {
+      try {
+        if (req.method !== 'GET') throw new LimitError(405, 'METHOD_NOT_ALLOWED');
+        if (!publicDemo && accessToken && req.headers.authorization !== 'Bearer ' + accessToken)
+          throw new LimitError(401, 'UNAUTHORIZED');
+        reply(res, 200, await odii(req, url));
+      } catch (error) { reply(res, error instanceof LimitError ? error.status : 502,
+        { error: error instanceof LimitError ? error.message : 'ODII_FAILED' }); }
+      return;
     }
     if (req.url !== '/quiz') { reply(res, 404, { error: 'NOT_FOUND' }); return; }
     if (req.method !== 'POST') { reply(res, 405, { error: 'METHOD_NOT_ALLOWED' }); return; }
-    if (accessToken && req.headers.authorization !== 'Bearer ' + accessToken) {
+    if (!publicDemo && accessToken && req.headers.authorization !== 'Bearer ' + accessToken) {
       reply(res, 401, { error: 'UNAUTHORIZED' }); return;
     }
     if (req.headers.origin || !req.headers['content-type']?.startsWith('application/json')) {
@@ -128,11 +148,11 @@ export function createQuizServer({
     req.once('aborted', () => abort.abort());
     res.once('close', () => { if (!res.writableEnded) abort.abort(); });
     try {
+      guard.rate(req, 'quiz');
       const input = validateInput(await readBody(req));
       if (!apiKey) fail(503, 'SERVER_NOT_CONFIGURED');
       if (busy) fail(429, 'BUSY');
-      if (generations >= maxGenerations) fail(429, 'GENERATION_LIMIT');
-      generations++;
+      guard.reserve(req, 'quiz');
       busy = true; acquired = true;
       const timeout = setTimeout(() => abort.abort(), 90000);
       let provider;
@@ -155,17 +175,21 @@ export function createQuizServer({
         reply(res, 200, { tripId: input.tripId, count: questions.length, questions });
       } finally { clearTimeout(timeout); }
     } catch (error) {
-      reply(res, error instanceof QuizError ? error.status : abort.signal.aborted ? 504 : 502,
-        { error: error instanceof QuizError ? error.message : abort.signal.aborted ? 'TIMEOUT' : 'GENERATION_FAILED' });
+      reply(res, error instanceof QuizError || error instanceof LimitError ? error.status : abort.signal.aborted ? 504 : 502,
+        { error: error instanceof QuizError || error instanceof LimitError ? error.message : abort.signal.aborted ? 'TIMEOUT' : 'GENERATION_FAILED' });
     } finally { if (acquired) busy = false; }
   });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT || 8787);
   const host = process.env.HOST || '127.0.0.1';
-  if (host !== '127.0.0.1' && !process.env.QUIZ_ACCESS_TOKEN) {
+  if (host !== '127.0.0.1' && process.env.PUBLIC_DEMO !== 'true' && !process.env.QUIZ_ACCESS_TOKEN) {
     throw new Error('QUIZ_ACCESS_TOKEN is required for external binding');
   }
-  createQuizServer().listen(port, host, () =>
+  const server = createQuizServer();
+  server.requestTimeout = 15000;
+  server.headersTimeout = 10000;
+  server.maxConnections = 100;
+  server.listen(port, host, () =>
     console.log('POTQUEST quiz server listening on port ' + port));
 }

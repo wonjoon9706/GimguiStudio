@@ -15,7 +15,7 @@ class CloudQuizSmokeTest {
         assumeTrue("Enable only for explicit cloud smoke verification",
             InstrumentationRegistry.getArguments().getString("cloudSmoke") == "true")
         assertEquals("https://api.potquest.app/quiz", BuildConfig.QUIZ_API_URL)
-        assertTrue("Demo token must be configured", BuildConfig.QUIZ_ACCESS_TOKEN.isNotBlank())
+        assertTrue("Public APK must not contain a shared credential", BuildConfig.QUIZ_ACCESS_TOKEN.isBlank())
         val source = QuizSource("cloud-smoke", "배포 확인용 대본",
             "한글은 세종대왕이 창제한 문자입니다. 훈민정음은 백성을 가르치는 바른 소리라는 뜻입니다.")
         val questions = runBlocking {

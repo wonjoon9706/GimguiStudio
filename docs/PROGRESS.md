@@ -1,6 +1,6 @@
 # 개발 진행 상태
 
-최종 갱신: 2026-11-14
+최종 갱신: 2026-11-15
 
 ## 구현 완료
 - 실제 NaviHelper 연결·목적지 조회·다시 조회, 연결/조회 실패 표시.
@@ -361,6 +361,21 @@
 - 사용자 직접 작업으로 Docker 실행·potquest.app 구매/Cloudflare A레코드·Caddy api.potquest.app 전환·443 방화벽 개방. 외부 PC 직접 GET /health 200 및 무토큰 POST /quiz 401 확인. 사용자 서버 테스트에서 실제 문제1개 HTTP200 확인.
 - 사용자가 local.properties에 HTTPS 주소/시연 토큰 입력 후 assembleDebug·assembleDebugAndroidTest 성공. Pleos v2.1.0 부팅 후 user10 덮어 설치, opt-in CloudQuizSmokeTest(cloudSmoke=true) 직접 계측 OK(1 test): 앱 기본 QuizApi로 실제 HTTPS/토큰 인증·OpenAI 한글1문제·출처/보기/근거 검증 성공. 사용자 Room 데이터 변경 없음. 테스트는 기본실행 시 skip, 명시적 플래그에서만 유료 호출.
 - 검증한 설정의 POTQUEST-cloud-demo.apk를 debug 산출물 폴더에 생성. Debug 시연용 서명이며 공식 제출 규격/Release 키는 미확인. 실제 운행 종료부터 전체 풀이·결과까지의 클라우드 UI 수동 회귀와 출제 품질/부하·재시작/갱신은 추가 검증 대상. 기존 재청취 완료0개 필터 문제도 유지.
+
+## 공모전 GitHub 제출 APK (2026-11-15)
+- 사용자 제공 제출 안내에 맞춰 `apk/GimguiStudio_POTQUEST_release.apk`와 사용 안내 추가. README에 저장소 내 파일·직접 다운로드 링크를 제공한다.
+- 로컬 전용 RSA3072 서명키와 Git 제외 keystore.properties 생성, Release 서명 설정 추가. 키/암호는 커밋하지 않으며 이후 업데이트를 위해 별도 백업 필요.
+- 직접 검증: assembleRelease 성공(Release 필수 lint 포함), testDebugUnitTest 37개/실패0. testReleaseUnitTest 작업은 현재 프로젝트에 존재하지 않아 실행되지 않았고 Debug 단위 테스트로 수행했다. 빌드 중 KSP AWT NullPointerException 로그가 있었으나 최종 빌드 종료0.
+- APK 28,090,642바이트, apksigner v2 서명 검증 성공·전용 POTQUEST 인증서, aapt 패키지/버전1.0(1)/min28/target37 확인 및 debuggable 표기 없음. DEX에서 HTTPS 퀴즈 주소와 설정된 토큰 포함을 값 노출 없이 확인, 비밀 설정/서명키 파일 미포함. 외부 health 정상 응답 재확인. SHA256: B18B3C31B3912E054697A988A840EF92E8E8181EA5CF4228386C4EF9CD0C1CFA.
+- Release 설치/운행/실제 퀴즈는 이번 작업에서 기기 미검증. 기존 Debug와 서명이 달라 사용자 기록 보존을 위해 현재 AVD 앱을 교체·삭제하지 않았다. 별도 AVD Release 시연 및 재생/녹화 음성 끊김 원인 확인은 남아 있다.
+
+## 공개 APK 키 분리·사용량 제한 (2026-11-15, 운영 배포 대기)
+- OdiiApi는 AWS /odii의 허용 기능만 호출한다. ODII_SERVICE_KEY BuildConfig 제거, 공개 APK의 QUIZ_ACCESS_TOKEN은 빈 값. GuideViewModel의 조회/추천·OdiiParser·재생 동작은 유지한다.
+- 서버에 Odii 고정 상위 API/파라미터 허용 목록·1시간 캐시·원본 오류 비전달 추가. 퀴즈는 IP별 분당10요청/시간당5시도, 전체 UTC 일일30/누적100시도, 동시1건. 시도 전 호스트 ledger에 저장해 정상 컨테이너 재시작 시 보존하며 파일 누락/손상/저장 실패는 차단한다. 신규 이관은 이전 사용량을 감안해20부터 시작. Odii는 IP별 분당60요청/전체 일일 상위 호출800회·동시1건. 공개/로그인 없음이라 완전한 남용·서비스 거부 방지를 보장하지 않는다.
+- 직접 검증: node --test 15개 통과(기존10+영구상한/재시작·위조 헤더·저장 실패·공개 설정·Odii 키 비노출/캐시/허용 목록5), assembleRelease 성공, 앱 단위37개 통과. APK v2 서명 검증 및 기존 Odii 키/공통 토큰 원문·URL인코딩 값의 DEX 비포함 확인. HTTPS /quiz·/odii 주소 포함.
+- 새 APK SHA256: 78F39A4AE5A30359156E34D262F8C231718E3840F3BC28479C1EDEA83D6834D9. 기존 로컬 제출 APK를 교체했다. 이전 키 포함 APK가 공개 Git 이력에 들어가지 않도록 미푸시 제출 커밋을 교체한다.
+- 별도 writable 데이터 경로(app/build/qa-release-avd)·5556 포트 Pleos에서 Release 설치 성공, MainActivity COLD 실행 Status ok/2213ms 및 프로세스 유지 확인. 기존 AVD의 사용자 앱/Room은 교체하지 않았다. 전체 운행·화면·실제 공개 모드 퀴즈/Odii 검증은 아직 미완료다.
+- 안전한 기존 서버 갱신·rollback 스크립트를 준비했다. 이 PC에 SSH 키가 없어 운영 서버는 아직 이전 버전이다. 사용자에게 Lightsail 기본 SSH 키 파일 경로를 요청한 상태. 새 서버 반영·외부 API 검증 후 APK를 GitHub에 올려야 한다. 아직 업로드 완료로 간주하지 않는다.
 
 ## 다음 작업
 - 중계 서버 .env 키 설정·실행 후 실제 OpenAI 문제 생성과 출제 품질/지연, 주행 중 취소·앱 재시작 후 재개를 확인한다. 현재 운행 범위와 주차 잠금은 유지한다.

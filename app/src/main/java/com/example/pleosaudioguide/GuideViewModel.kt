@@ -276,11 +276,10 @@ class GuideViewModel(application: Application) : AndroidViewModel(application) {
         odiiJob = viewModelScope.launch {
             odiiState = try {
                 val result = withContext(Dispatchers.IO) {
-                    val key = BuildConfig.ODII_SERVICE_KEY
                     val near = if (destination.latitude != 0.0 || destination.longitude != 0.0)
-                        OdiiApi.storiesNear(key, destination.latitude, destination.longitude) else null
+                        OdiiApi.storiesNear(destination.latitude, destination.longitude) else null
                     if (near?.contents?.isNotEmpty() == true || destination.name.isBlank()) near
-                    else OdiiApi.storiesByKeyword(key, destination.name)
+                    else OdiiApi.storiesByKeyword(destination.name)
                 }
                 val contents = result?.contents.orEmpty()
                 OdiiStore.remember(contents)

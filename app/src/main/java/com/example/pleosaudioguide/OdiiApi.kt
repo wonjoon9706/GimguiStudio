@@ -15,36 +15,42 @@ import org.json.JSONObject
  */
 object OdiiApi {
     const val CREDIT = "한국관광공사 오디(Odii)"
-    private const val BASE = "https://apis.data.go.kr/B551011/Odii"
     private const val TAG = "AudioGuideOdii"
 
     class OdiiException(message: String) : Exception(message)
 
-    /** 목적지 좌표 주변 이야기. mapX=경도, mapY=위도(WGS84). */
-    fun storiesNear(serviceKey: String, latitude: Double, longitude: Double, radiusMeters: Int = 5000) =
-        request(serviceKey, "storyLocationBasedList", mapOf(
+    fun storiesNear(latitude: Double, longitude: Double, radiusMeters: Int = 5000) =
+        request("storyLocationBasedList", mapOf(
             "mapX" to longitude.toString(), "mapY" to latitude.toString(),
             "radius" to radiusMeters.coerceIn(1, 20000).toString()))
 
-    fun storiesByKeyword(serviceKey: String, keyword: String) =
-        request(serviceKey, "storySearchList", mapOf("keyword" to keyword))
+    fun storiesByKeyword(keyword: String) =
+        request("storySearchList", mapOf("keyword" to keyword))
 
-    private fun request(serviceKey: String, operation: String, params: Map<String, String>): OdiiParser.Result {
-        if (serviceKey.isBlank()) throw OdiiException("인증키 미설정 · local.properties에 ODII_SERVICE_KEY를 추가하세요")
-        val query = (mapOf("MobileOS" to "AND", "MobileApp" to "POTQUEST", "_type" to "json",
-            "langCode" to "ko", "numOfRows" to "20", "pageNo" to "1") + params)
-            .entries.joinToString("&") { "${it.key}=${encode(it.value)}" }
-        Log.i(TAG, "$operation?$query")
-        val connection = URL("$BASE/$operation?serviceKey=${encode(serviceKey)}&$query")
-            .openConnection() as HttpURLConnection
+    private fun request(operation: String, params: Map<String, String>): OdiiParser.Result {
+        val query = params.entries.joinToString("&") { "${it.key}=${encode(it.value)}" }
+        val url = URL("${BuildConfig.ODII_API_URL}/$operation?$query")
+        if (url.protocol != "https") throw OdiiException("보안 연결이 필요합니다")
+        val connection = url.openConnection() as HttpURLConnection
         try {
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = 8000
-            connection.readTimeout = 8000
+            connection.readTimeout = 15000
             val code = connection.responseCode
-            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) throw OdiiException("HTTP $code ${OdiiParser.gatewayError(body) ?: ""}".trim())
-            return OdiiParser.parse(body).also { result ->
+            if (code !in 200..299) throw OdiiException(
+                if (code == 429) "조회 요청이 많습니다. 잠시 후 다시 시도하세요" else "오디 서버 연결 실패 ($code)")
+            val bytes = connection.inputStream.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val size = input.read(buffer)
+                    if (size < 0) break
+                    if (output.size() + size > 2 * 1024 * 1024) throw OdiiException("오디 응답이 너무 큽니다")
+                    output.write(buffer, 0, size)
+                }
+                output.toByteArray()
+            }
+            return OdiiParser.parse(String(bytes, Charsets.UTF_8)).also { result ->
                 result.firstItemFields?.let { Log.i(TAG, "$operation item fields: $it") }
             }
         } finally {

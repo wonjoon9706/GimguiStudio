@@ -7,6 +7,11 @@
 - minSdk 28, compileSdk·targetSdk 37
 - 테스트 대상: Pleos Connect v2.1.0
 
+## 공모전 APK 제출 (2026-11-15)
+- 제공받은 안내에 따라 기존 GitHub 저장소에 소스와 `apk/GimguiStudio_POTQUEST_release.apk`를 함께 제공하고 README에 다운로드 링크를 둔다.
+- Release는 로컬 `keystore.properties`의 전용 서명키를 사용한다. 서명키·암호는 Git 제외/별도 백업 대상이며 OpenAI 키는 서버에만 유지한다. 공개 APK에는 Odii·OpenAI 키와 공통 퀴즈 토큰을 포함하지 않는다. Odii 조회도 기존 AWS 서버를 중계하며 로그인 없는 공개 퀴즈는 영구 사용량 제한으로 유료 호출량을 통제한다.
+- Debug와 Release의 서명키가 달라 기존 Debug 앱 위에 덮어 설치하지 않는다. 사용자 Room 기록 보존을 위해 Release 기기 검증은 별도 AVD에서 수행한다. 제공된 파일명/폴더 안내 외 심사 요건 검토와 실제 Release 운행 시연은 별개다.
+
 ## 개발용 화면 미리보기
 - app/src/debug/java/com/example/pleosaudioguide/ui/ScreenGallery.kt의 ScreenGalleryPreview에서 19가지 샘플 상태 제공. Android Studio debug 빌드 변형에서 파일을 열고 Split/Design → Preview 새로고침. Interactive 모드의 상단 선택 메뉴로 이동·샘플 퀴즈/보관함 상세 조작 가능.
 - 기존 화면 Composable을 사용하며 샘플 데이터 배너를 항상 표시한다. ViewModel·Room·차량 SDK·실제 오디오·LLM 호출 없이 표시하고 release에는 포함되지 않는다. 공통 실제 앱 프레임/미니 플레이어는 별도 실기 검증 대상이며 이 모음은 화면 본문 위주다.
@@ -133,7 +138,7 @@
 - OdiiApi(HTTP+org.json) → OdiiParser(응답→AudioContent, https 음원만) → OdiiStore(프로세스 메모리). GuideViewModel이 목적지 변경 시 조회하고, 홈 추천에 오디 결과를 직접 등록 추천 앞에 합친다. 재생 큐는 자동 교체하지 않는다.
 - GuidePlaybackService는 OdiiStore 항목을 시스템 브라우저에 노출하고, 등록된 ID만 재생하는 규칙을 유지한다. 오디 콘텐츠는 출처를 아티스트/홈 카드에 표시한다.
 - AudioContent에 기본값 null인 credit, imageUri 필드를 추가했다(기존 호출 호환). 탐색 담당자와 공유 필요.
-- 인증키는 local.properties ODII_SERVICE_KEY → BuildConfig. APK에서 추출 가능하므로 제출용은 별도 검토.
+- 공개 배포에서는 인증키를 AWS 서버 ODII_SERVICE_KEY에만 둔다. 앱 OdiiApi는 HTTPS 중계만 호출하며 BuildConfig에 키를 넣지 않는다. 초기 직접 호출 방식은 서버 중계로 대체한다.
 - 실패·0건은 상태 문구로 표시하며 시연 데이터로 대체하지 않는다.
 - 2026-11-11 실제 응답 확인: storyLocationBasedList 항목 필드 audioTitle, audioUrl, createdtime, imageUrl, langCode, mapX, mapY, modifiedtime, playTime, script, stid, stlid, tid, title, tlid. 파서가 사용하는 필드명과 일치. storySearchList(키워드 보조 검색) 실제 호출과 playTime 단위는 미확인.
 
@@ -155,7 +160,7 @@
 - QuizCoordinator가 중복 요청/운행 변경/주차 해제를 검사한다. 주행/신호 불명 시 화면 숨김과 생성 취소·이전 응답 무시, 답안 변경 차단. 기존 TripPlaybackGuard로 안내/퀴즈 동안 오디오 일시정지 유지, 자동 재개 없음.
 - Room에 문제·출처 대본·선택 답·정답 확인 여부·현재 인덱스를 운행/문제 수별로 저장한다. 같은 퀴즈는 재생성하지 않고 복원한다. MY POT의 최근 운행 퀴즈에서 이전에 사용한 문제 수를 선택하면 이어풀기/결과 확인 가능.
 - 앱 QuizApi → Node 중계 서버 → OpenAI Responses API/Structured Outputs. 기본 모델 gpt-4.1-mini. 2026-11-15 AWS Lightsail Docker+Caddy의 https://api.potquest.app/quiz에 연결해 실제 한글 문제 생성·앱 검증 성공. 기본 로컬 개발 주소는 유지하며 제출 빌드는 local.properties의 HTTPS 주소를 사용한다.
-- OpenAI 키는 서버 .env/환경 변수에만 둔다. 사용자 승인된 로그인 없는 심사용 공통 QUIZ_ACCESS_TOKEN은 앱 BuildConfig에 포함되므로 추출 가능하며 강한 사용자 인증이 아니다. 실제 토큰/키는 Git·로그에 기록하지 않는다. 외부 Docker는 HOST=0.0.0.0, 호스트 포트는 루프백8787로만 공개하고 Caddy가 HTTPS443으로 중계한다. 기본 동시1건·프로세스당 생성 시도100회이며 재시작 시 초기화되므로 영구 비용 한도는 아니다.
+- OpenAI·Odii 키는 서버 .env에만 둔다. 공개 APK의 QUIZ_ACCESS_TOKEN은 빈 값이다. PUBLIC_DEMO=true에서는 비밀 공통 토큰 대신 서버 측 제한을 사용한다. 퀴즈 동시1건, IP당 시간당5회, 전체 UTC 일일30회·누적100회(실패 포함), 최초 이관 누적20부터 시작. /data 호스트 마운트에 시도 전 영구 기록하며 정상 재시작으로 초기화하지 않는다. 저장 실패/손상/누락은 유료 호출을 차단한다. 횟수 상한은 금액 한도나 완전한 남용 차단이 아니다. Docker는 루프백8787 바인딩·Caddy HTTPS443, Caddy가 덮어 쓴 X-Forwarded-For만 신뢰한다. 단일 컨테이너 기준이다.
 - 서버/앱이 운행·문제 수·보기·출처·중복·대본 근거를 검증한다. 2026-11-14부터 정답 보기의 인용 내 문자 일치 조건은 제거하고, 근거 2~600자 및 공백/문장부호 정규화로 완화했다. 숫자 내 소수점/구분 기호는 보존한다. 의미적 출제 정확성은 실제 LLM 검증이 필요하다. 거부/불완전/근거 부족/통신 실패는 오류와 수동 재시도로 처리하며 예시 문제로 대체하지 않는다.
 - 설정/실행/API 계약: quiz-server/README.md. 테스트 서버 응답과 실제 LLM 성공을 구분한다.
 
