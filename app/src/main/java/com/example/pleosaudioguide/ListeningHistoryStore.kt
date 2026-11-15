@@ -64,6 +64,7 @@ class ListeningHistoryStore internal constructor(
         submit {
             migrateJson()
             importLibraryHistory()
+            repairPlaceholderArtwork()
             active = dao.activeTrip()
             detector = TripDetection(active != null)
             publish()
@@ -174,6 +175,21 @@ class ListeningHistoryStore internal constructor(
         }
     }
 
+    /** Repair only placeholder artwork; listening, completion ownership and quiz payloads stay untouched. */
+    private fun repairPlaceholderArtwork() {
+        val candidates = potionNames.filter { it != "pot_placeholder" }
+        if (candidates.isEmpty()) return
+        database.runInTransaction {
+            dao.libraryEntries().groupBy { it.sessionId }.forEach { (session, entries) ->
+                if (entries.any { it.potionName == "pot_placeholder" }) {
+                    val image = entries.firstOrNull { it.potionName != "pot_placeholder" }?.potionName
+                        ?: candidates.random()
+                    dao.repairPlaceholderArtwork(session, image)
+                }
+            }
+        }
+    }
+
     private fun publishLibrary() {
         mutableLibrary.value = LibraryState(LibraryRules.group(dao.libraryEntries(),
             dao.allQuizzes().map { QuizJson.decode(it.payload) }))
@@ -271,8 +287,7 @@ class ListeningHistoryStore internal constructor(
             instance ?: ListeningHistoryStore(
                 Room.databaseBuilder(context.applicationContext, ListeningDatabase::class.java, "listening.db").build(),
                 File(context.applicationContext.filesDir, "listening_history.json"),
-                R.drawable::class.java.fields.map { it.name }.filter { it.startsWith("potion_") }
-                    .ifEmpty { listOf("pot_placeholder") }
+                PotionArtwork.names
             ).also {
                 instance = it
                 if (context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_AUTOMOTIVE))

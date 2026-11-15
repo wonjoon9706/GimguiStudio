@@ -9,6 +9,8 @@ plugins {
 android {
     namespace = "com.example.pleosaudioguide"
     useLibrary("android.car")
+    // Opt in to testing the optimized, release-signed APK without changing normal debug tests.
+    testBuildType = providers.gradleProperty("androidTestBuildType").orElse("debug").get()
     compileSdk {
         version = release(37)
     }
@@ -17,8 +19,8 @@ android {
         applicationId = "com.example.pleosaudioguide"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -51,6 +53,7 @@ android {
     }
     buildTypes {
         release {
+            proguardFiles("proguard-rules.pro")
             if (signingProperties.isNotEmpty()) {
                 signingConfig = signingConfigs.getByName("submission")
             }

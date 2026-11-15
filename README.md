@@ -74,6 +74,16 @@ git push -u origin feature/explore
 - 공통 프레임은 ui/GuideApp.kt, 홈은 ui/HomeScreen.kt. 공통 함수 시그니처나 데이터 모델 변경이 필요하면 담당자끼리 먼저 합의한다.
 - 탐색 화면의 기본 목록·재생 연결은 이미 구현돼 있다. 중복 개발하지 않는다.
 
+## 1.0.1 물약 이미지 수정
+- Release 최적화로 누락되던 물약19종을 명시적으로 보존한다. 기존 기본 병으로 저장된 항목은 이미지 정보만 복구하고 청취·퀴즈 결과를 유지한다.
+- 기존 Release 사용자에게는 같은 서명으로 덮어 설치하는 업데이트다. 앱을 삭제하거나 데이터를 지울 필요가 없다. 최적화된 실제 APK의 이미지19종 로딩/저장 복구·보존 검사4개와 사용자 보관함 표시를 확인했다.
+
+## Release 물약 회귀 검사
+- `PotionArtwork`에 등록한19종을 명시적으로 참조한다. 새 이미지는 drawable 파일과 맵을 함께 추가한다.
+- 서명 설정 후 `./gradlew.bat :app:assembleRelease :app:assembleReleaseAndroidTest -PandroidTestBuildType=release`로 최적화된 앱과 같은 서명의 테스트 APK를 만든다. 기본 테스트 변형은 debug를 유지한다.
+- 사용자 기록이 있는 기기에서는 Gradle connected 테스트의 제거/정리 대신 두 APK를 adb install -r로 설치하고, `PotionArtworkReleaseTest`와 `LibraryStoreTest`를 am instrument로 직접 실행한다. 테스트는 별도 임시 DB만 사용한다.
+- 배포 APK에서19종 존재·실제 디코딩, 기존 placeholder 복구와 청취/퀴즈 보존·재실행 후 이미지 고정을 검사한다. 보관함 실제 표시도 기기에서 확인한 뒤 APK를 교체한다.
+
 ## Release 빌드와 서명키 보관
 - `keystore.properties`에 `storeFile`, `storePassword`, `keyAlias`, `keyPassword`를 설정하면 `:app:assembleRelease`에서 해당 키로 서명한다. 설정이 없으면 서명 없는 Release가 생성되므로 그대로 제출하지 않는다.
 - 이 PC의 `potquest-release.jks`와 `keystore.properties`는 Git에서 제외한다. 두 파일은 별도 안전한 장소에 백업하고, 이후 배포도 같은 서명키를 사용한다.

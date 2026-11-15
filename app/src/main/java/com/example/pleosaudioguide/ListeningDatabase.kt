@@ -49,6 +49,8 @@ interface ListeningDao {
     @Query("SELECT * FROM library_completion ORDER BY completedAt DESC, `key`")
     fun libraryEntries(): List<LibraryCompletionEntity>
     @Insert(onConflict = OnConflictStrategy.IGNORE) fun insertCompletion(entry: LibraryCompletionEntity)
+    @Query("UPDATE library_completion SET potionName = :name WHERE sessionId = :session AND potionName = 'pot_placeholder'")
+    fun repairPlaceholderArtwork(session: String, name: String)
     @Query("SELECT * FROM quiz_attempts ORDER BY updatedAt DESC") fun allQuizzes(): List<QuizAttemptEntity>
 }
 

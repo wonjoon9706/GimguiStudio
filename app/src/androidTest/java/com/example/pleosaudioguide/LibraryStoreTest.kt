@@ -12,7 +12,7 @@ class LibraryStoreTest {
     private fun <T> java.util.concurrent.CompletableFuture<T>.done() = get(5, TimeUnit.SECONDS)
 
     @Test fun firstEightyPercentOwnsFinalTripAndRandomArtworkSurvivesReplaysAndReopen() {
-        val file = context.cacheDir.resolve("library-${System.nanoTime()}.db")
+        val file = java.io.File(context.cacheDir, "library-${System.nanoTime()}.db")
         var now = 1_700_000_000_000L
         fun open(names: List<String> = listOf("potion_test_a", "potion_test_b")) = ListeningHistoryStore(
             Room.databaseBuilder(context, ListeningDatabase::class.java, file.absolutePath).build(),
@@ -55,7 +55,7 @@ class LibraryStoreTest {
     }
 
     @Test fun freeListeningIsAssignedOnlyToTheCompletionDayAndOverlapDoesNotComplete() {
-        val file = context.cacheDir.resolve("free-library-${System.nanoTime()}.db")
+        val file = java.io.File(context.cacheDir, "free-library-${System.nanoTime()}.db")
         var now = 1_700_000_000_000L
         val store = ListeningHistoryStore(Room.databaseBuilder(context, ListeningDatabase::class.java, file.absolutePath)
             .build(), clock = { now })

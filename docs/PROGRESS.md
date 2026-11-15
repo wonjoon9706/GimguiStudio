@@ -378,6 +378,14 @@
 - 사용자가 제공한 SSH 키로 기존 AWS 서버를 배포했다. 원본 키의 과도한 Windows 읽기 권한으로 SSH가 거절해, Git 제외 빌드 경로에 현재 사용자 전용 권한 복사본을 만들어 사용했다. 키 내용·서버 .env는 출력하지 않았다. 이전 컨테이너는 정지 상태 백업으로 보존.
 - 외부 HTTPS 직접 검증: health ready/odiiReady/publicDemo true 및 durable-limits-v1, 토큰 없이 해운대 Odii20건·썸네일200, OpenAI 한글1문제200 및 출처/근거 검증. 잘못된 연속 요청은429 RATE_LIMIT 차단. 실제 사용량 total21/daily1/odii1로 무효 요청이 유료 호출을 소모하지 않음을 확인했다. docker restart 후 usage.json SHA256 불변·health 정상 확인. 초기 누적20을 포함해 생성 시도79회 남은 상태다. 전체 운행/공개 모드 앱 UI 회귀는 남아 있다.
 
+## Release 물약 이미지 누락 수정 (2026-11-15, 1.0.1)
+- 사용자 보관함의 갈색 병 보고로 확인: 이전 공개 Release APK에는 potion_01~19 리소스가 없고 pot_placeholder만 남아 있었다. 앞선 설치/실행·API 검사만으로는 보관함 표시를 검증하지 못했으며 제출 검증 누락이다.
+- PotionArtwork의 명시적 이름→R.drawable 맵으로 선택/표시를 통일하고 Reflection/getIdentifier를 제거했다. 정상 선택은 유지하며 기존 placeholder만 세션별 이미지 이름을 트랜잭션으로 복구한다. 청취/완료 귀속/퀴즈 payload·DB 스키마는 변경하지 않는다.
+- versionName1.0.1/versionCode2, 기존 Release와 동일 서명. 사용자 기기에 adb install -r --user10로 덮어 설치했으며 삭제/데이터 초기화 없음. 보관함 1개 묶음의 실제 컬러 물약, 기존 청취92/115초·저장 퀴즈1문제 결과·이어듣기0:10 유지 화면 확인.
+- 직접 검증: assembleRelease·assembleReleaseAndroidTest(-PandroidTestBuildType=release) 성공, apksigner v2/동일 인증서, aapt19종·버전2 확인. 최적화된 제출 APK에 직접 계측하여 PotionArtworkReleaseTest2개+LibraryStoreTest2개 OK(4 tests):19종 디코딩, placeholder 복구 전후 청취/퀴즈/완료 엔티티 동일성(이미지명 제외), 정상 이미지·재개/재실행 고정 검증. 테스트는 임시 DB만 사용하고 유료 API 호출 없음.
+- Release 테스트 실행에 필요한 androidx.tracing은 축소에서 유지한다. 초기 테스트 실행 시 Trace 클래스 누락과 테스트 전용 FilesKt 경로 헬퍼 누락을 확인해 keep 규칙/Java File 사용으로 해결했다. KSP AWT NPE 경고 로그가 있었으나 빌드 종료0·최종 기기 테스트4개 모두 성공.
+- 새 제출 APK36,663,274바이트, SHA256 D1E9BA4A80EB81D27A58744189DEB201A81431E12C098EE7F70011F2E7B81152. 기존 Odii키/토큰 원문·인코딩값과 비밀 설정/서명 파일 비포함 검사 통과. 서버 코드/환경은 이번 수정에서 변경하지 않았다.
+
 ## 다음 작업
 - 중계 서버 .env 키 설정·실행 후 실제 OpenAI 문제 생성과 출제 품질/지연, 주행 중 취소·앱 재시작 후 재개를 확인한다. 현재 운행 범위와 주차 잠금은 유지한다.
 - 차량 미디어 위젯의 표시/소스 선택 계약 확인 및 연동 검증을 진행한다.

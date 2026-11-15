@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,7 +22,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pleosaudioguide.*
-import com.example.pleosaudioguide.R
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -92,12 +90,7 @@ fun LibraryScreen(state: LibraryState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun PotionImage(potion: LibraryPotion) {
-    val context = LocalContext.current
-    val artwork = remember(potion.potionName) {
-        @Suppress("DiscouragedApi")
-        val id = context.resources.getIdentifier(potion.potionName, "drawable", context.packageName)
-        id.takeIf { it != 0 } ?: R.drawable.pot_placeholder
-    }
+    val artwork = PotionArtwork.resource(potion.potionName)
     Image(painterResource(artwork),
         "${potion.label} · ${if (potion.quizCompleted) "퀴즈 완료" else "퀴즈 미완료"}",
         Modifier.fillMaxSize().padding(4.dp),
