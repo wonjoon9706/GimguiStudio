@@ -369,13 +369,14 @@
 - APK 28,090,642바이트, apksigner v2 서명 검증 성공·전용 POTQUEST 인증서, aapt 패키지/버전1.0(1)/min28/target37 확인 및 debuggable 표기 없음. DEX에서 HTTPS 퀴즈 주소와 설정된 토큰 포함을 값 노출 없이 확인, 비밀 설정/서명키 파일 미포함. 외부 health 정상 응답 재확인. SHA256: B18B3C31B3912E054697A988A840EF92E8E8181EA5CF4228386C4EF9CD0C1CFA.
 - Release 설치/운행/실제 퀴즈는 이번 작업에서 기기 미검증. 기존 Debug와 서명이 달라 사용자 기록 보존을 위해 현재 AVD 앱을 교체·삭제하지 않았다. 별도 AVD Release 시연 및 재생/녹화 음성 끊김 원인 확인은 남아 있다.
 
-## 공개 APK 키 분리·사용량 제한 (2026-11-15, 운영 배포 대기)
+## 공개 APK 키 분리·사용량 제한 (2026-11-15, 운영 배포 완료)
 - OdiiApi는 AWS /odii의 허용 기능만 호출한다. ODII_SERVICE_KEY BuildConfig 제거, 공개 APK의 QUIZ_ACCESS_TOKEN은 빈 값. GuideViewModel의 조회/추천·OdiiParser·재생 동작은 유지한다.
 - 서버에 Odii 고정 상위 API/파라미터 허용 목록·1시간 캐시·원본 오류 비전달 추가. 퀴즈는 IP별 분당10요청/시간당5시도, 전체 UTC 일일30/누적100시도, 동시1건. 시도 전 호스트 ledger에 저장해 정상 컨테이너 재시작 시 보존하며 파일 누락/손상/저장 실패는 차단한다. 신규 이관은 이전 사용량을 감안해20부터 시작. Odii는 IP별 분당60요청/전체 일일 상위 호출800회·동시1건. 공개/로그인 없음이라 완전한 남용·서비스 거부 방지를 보장하지 않는다.
 - 직접 검증: node --test 15개 통과(기존10+영구상한/재시작·위조 헤더·저장 실패·공개 설정·Odii 키 비노출/캐시/허용 목록5), assembleRelease 성공, 앱 단위37개 통과. APK v2 서명 검증 및 기존 Odii 키/공통 토큰 원문·URL인코딩 값의 DEX 비포함 확인. HTTPS /quiz·/odii 주소 포함.
 - 새 APK SHA256: 78F39A4AE5A30359156E34D262F8C231718E3840F3BC28479C1EDEA83D6834D9. 기존 로컬 제출 APK를 교체했다. 이전 키 포함 APK가 공개 Git 이력에 들어가지 않도록 미푸시 제출 커밋을 교체한다.
 - 별도 writable 데이터 경로(app/build/qa-release-avd)·5556 포트 Pleos에서 Release 설치 성공, MainActivity COLD 실행 Status ok/2213ms 및 프로세스 유지 확인. 기존 AVD의 사용자 앱/Room은 교체하지 않았다. 전체 운행·화면·실제 공개 모드 퀴즈/Odii 검증은 아직 미완료다.
-- 안전한 기존 서버 갱신·rollback 스크립트를 준비했다. 이 PC에 SSH 키가 없어 운영 서버는 아직 이전 버전이다. 사용자에게 Lightsail 기본 SSH 키 파일 경로를 요청한 상태. 새 서버 반영·외부 API 검증 후 APK를 GitHub에 올려야 한다. 아직 업로드 완료로 간주하지 않는다.
+- 사용자가 제공한 SSH 키로 기존 AWS 서버를 배포했다. 원본 키의 과도한 Windows 읽기 권한으로 SSH가 거절해, Git 제외 빌드 경로에 현재 사용자 전용 권한 복사본을 만들어 사용했다. 키 내용·서버 .env는 출력하지 않았다. 이전 컨테이너는 정지 상태 백업으로 보존.
+- 외부 HTTPS 직접 검증: health ready/odiiReady/publicDemo true 및 durable-limits-v1, 토큰 없이 해운대 Odii20건·썸네일200, OpenAI 한글1문제200 및 출처/근거 검증. 잘못된 연속 요청은429 RATE_LIMIT 차단. 실제 사용량 total21/daily1/odii1로 무효 요청이 유료 호출을 소모하지 않음을 확인했다. docker restart 후 usage.json SHA256 불변·health 정상 확인. 초기 누적20을 포함해 생성 시도79회 남은 상태다. 전체 운행/공개 모드 앱 UI 회귀는 남아 있다.
 
 ## 다음 작업
 - 중계 서버 .env 키 설정·실행 후 실제 OpenAI 문제 생성과 출제 품질/지연, 주행 중 취소·앱 재시작 후 재개를 확인한다. 현재 운행 범위와 주차 잠금은 유지한다.

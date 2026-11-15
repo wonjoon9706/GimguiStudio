@@ -5,7 +5,7 @@ Node.js22 이상, 외부 npm 의존성 없음. 기존 AWS Lightsail Docker+Caddy
 ## 공개 배포 설정
 - 주소: https://api.potquest.app/quiz, https://api.potquest.app/odii/storyLocationBasedList, https://api.potquest.app/odii/storySearchList.
 - PUBLIC_DEMO=true에서는 로그인/공통 APK 토큰 없이 접근한다. APK 속 토큰을 비밀 인증으로 취급하지 않는다.
-- 기존 운영 서버는 이전 버전일 수 있다. /health의 protection=durable-limits-v1, odiiReady=true, publicDemo=true로 새 배포를 확인한다.
+- 2026-11-15 기존 AWS 서버 공개 모드 배포 완료. /health의 protection=durable-limits-v1, odiiReady=true, publicDemo=true로 확인한다. 외부 무토큰 Odii20건/썸네일200·실제 한글 퀴즈1문제/근거 검증·연속 요청429 및 컨테이너 재시작 후 사용량 파일 불변을 직접 확인했다.
 - 서버 .env: OPENAI_API_KEY, ODII_SERVICE_KEY(Decoding), PUBLIC_DEMO=true, TRUST_PROXY=true, USAGE_FILE=/data/usage.json, MAX_GENERATIONS=100, MAX_DAILY_GENERATIONS=30.
 - TRUST_PROXY=true는 Caddy가 외부 입력 X-Forwarded-For를 덮어 쓰고 Docker 포트가 127.0.0.1:8787로만 바인딩된 현재 배포에서만 사용한다. Cloudflare는 DNS only 유지. 8787 외부 개방 금지.
 - 호스트 ~/potquest-quiz/data를 /data에 마운트한다. Node UID1000에 쓰기 권한 필요. 실행은 단일 프로세스·단일 컨테이너로 제한한다.
