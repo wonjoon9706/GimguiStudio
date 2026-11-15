@@ -6,13 +6,13 @@
 
 ## APK 다운로드
 
-**[Release APK 1.0.1 다운로드](https://github.com/wonjoon9706/GimguiStudio/raw/refs/heads/main/apk/GimguiStudio_POTQUEST_release.apk?v=1.0.1)**
+**[Release APK 1.0.2 다운로드](https://github.com/wonjoon9706/GimguiStudio/raw/refs/heads/main/apk/GimguiStudio_POTQUEST_release.apk?v=1.0.2)**
 
 | 항목 | 내용 |
 | --- | --- |
 | APK 위치 | [apk/GimguiStudio_POTQUEST_release.apk](apk/GimguiStudio_POTQUEST_release.apk) |
 | 앱 표시 이름 | POTQUEST |
-| 버전 | 1.0.1 · versionCode 2 · Release 서명 |
+| 버전 | 1.0.2 · versionCode 3 · Release 서명 |
 | 패키지 | `com.example.pleosaudioguide` |
 | 실행 환경 | Pleos Connect v2.1.0 에뮬레이터 |
 | 필요한 설정 | 인터넷 연결, 최초 실행 시 차량 상태 관련 권한 허용 |
@@ -52,7 +52,7 @@
 5. 내비 목적지를 설정하거나 홈·탐색에서 콘텐츠를 선택합니다.
 
 **기존 설치와 기록**
-- 기존 Release 1.0에서 1.0.1로는 덮어 설치할 수 있습니다. 청취·퀴즈 기록을 유지하고 기본 병으로 표시되던 물약 이미지를 복구합니다.
+- 기존 Release 1.0·1.0.1 위에 1.0.2를 덮어 설치할 수 있습니다. 청취·퀴즈 기록과 물약 이미지 복구를 유지하며, 1.0.2는 하단 런처 아이콘의 흰 배경·여백을 제거합니다. 설치 후 하단 바에 이전 아이콘이 남으면 에뮬레이터를 재부팅합니다.
 - 개발용 Debug 앱은 서명키가 달라 Release로 덮어 설치할 수 없습니다. `INSTALL_FAILED_UPDATE_INCOMPATIBLE`이 나오면 별도 Pleos 가상 기기에 설치합니다.
 - 기록을 보존하려면 기존 앱을 삭제하거나 기기를 초기화하지 않습니다. 기록은 기기 내부에 저장되며 앱 삭제·데이터 초기화·AVD 초기화 시 소실될 수 있습니다. 계정 동기화는 제공하지 않습니다.
 
@@ -120,7 +120,8 @@ POTQUEST 앱 ── HTTPS ── AWS 서버 ── Odii API
 
 | 검증 | 확인한 내용 |
 | --- | --- |
-| Release 1.0.1 | 빌드·전용 서명 검증·기존 Release 위 업데이트 설치 |
+| Release 1.0.2 | 아이콘 배경·크기·중심 보정, 빌드·동일 전용 서명 검증·apk_test 업데이트 설치 및 정상 실행 |
+| Release 1.0.1 | 물약 복구 버전의 빌드·전용 서명 검증·기존 Release 위 업데이트 설치 |
 | 물약 Release 검사 4개 | 최적화된 APK의 19종 이미지 디코딩, 기본 병 복구, 청취·퀴즈 보존 및 재실행 후 이미지 유지 |
 | 실제 보관함 | 물약 컬러 표시, 기존 청취·퀴즈 결과와 이어듣기 위치 유지 |
 | 공개 서버 | 키·토큰 입력 없이 실제 Odii 20건 조회·썸네일 응답·OpenAI 한글 문제 생성과 대본 근거 검사 |
