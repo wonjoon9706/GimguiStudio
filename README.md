@@ -1,104 +1,206 @@
-# POTQUEST / PleosAudioGuide
+# POT-QUEST
 
-현대자동차 Pleos 공모전용 차량 오디오 학습 앱. 목적지 기반 추천과 일반 콘텐츠 청취를 독립적으로 제공한다.
+**목적지로 향하는 길을 오디오 학습으로 채우고, 주차 후 퀴즈와 물약 수집으로 복습하는 차량용 앱입니다.**
 
-## 시작하기
-1. Git 저장소를 Clone한 후 Android Studio에서 프로젝트 루트를 연다.
-2. 필요한 Android SDK를 설치하고 Gradle Sync를 실행한다. SDK 경로는 각 PC의 local.properties에 설정하며 공유하지 않는다.
-3. 빌드 설정: minSdk 28, compileSdk/targetSdk 37, AGP 9.5.1, Gradle 9.6.0. Gradle JDK는 Android Studio에서 프로젝트 요구 버전에 맞게 설정한다(Java 소스/타깃 11과 Gradle 실행 JDK는 별개).
-4. 오디(Odii)는 기존 AWS 서버가 중계한다. 앱을 빌드/실행하는 사람은 Odii·OpenAI 키를 입력할 필요가 없다. 두 키는 운영 서버에만 설정한다.
-5. 개발/테스트 환경: Pleos Connect v2.1.0, Android34 x86_64, 전체 화면2560×1440px·160dpi, 추가 디스플레이400×600px·120dpi(AVD 설정 확인). 앱 영역은 시스템 분할 화면에 따라 달라진다. Pleos Maven 저장소에 접근할 수 있어야 한다.
-6. 실행 구성을 app으로, 실행 장치를 Pleos 에뮬레이터로 선택하고 Run한다. 설치 후 기기 앱 목록에서 POTQUEST를 선택한다.
-7. Git push/pull만으로 기기에 앱이 설치되지는 않는다. 최신 main을 받은 뒤 Run 또는 아래 명령으로 설치한다.
+현대자동차 Pleos 공모전 출품용 프로토타입으로, Pleos Connect의 내비게이션·차량 상태와 연동합니다. 목적지 주변의 이야기를 듣거나 관심 분야의 콘텐츠를 직접 선택하고, 운행 중 들은 내용을 정차 후 퀴즈로 돌아볼 수 있습니다.
 
-```powershell
-.\gradlew.bat :app:installDebug
+## APK 다운로드
+
+**[Release APK 1.0.1 다운로드](https://github.com/wonjoon9706/GimguiStudio/raw/refs/heads/main/apk/GimguiStudio_POTQUEST_release.apk?v=1.0.1)**
+
+| 항목 | 내용 |
+| --- | --- |
+| APK 위치 | [apk/GimguiStudio_POTQUEST_release.apk](apk/GimguiStudio_POTQUEST_release.apk) |
+| 앱 표시 이름 | POTQUEST |
+| 버전 | 1.0.1 · versionCode 2 · Release 서명 |
+| 패키지 | `com.example.pleosaudioguide` |
+| 실행 환경 | Pleos Connect v2.1.0 에뮬레이터 |
+| 필요한 설정 | 인터넷 연결, 최초 실행 시 차량 상태 관련 권한 허용 |
+| 로그인·API 키 입력 | 불필요. 운영 중인 AWS 서버 사용 |
+
+일반 Android Automotive의 Google APIs 이미지가 아닌 **Pleos Connect v2.1.0 시스템 이미지**를 사용합니다. APK는 압축을 풀지 않고 설치합니다. GitHub 파일 상세 페이지의 **Download raw file(↓)** 버튼으로도 받을 수 있습니다.
+
+## 주요 기능
+
+| 기능 | 현재 제공하는 동작 |
+| --- | --- |
+| 목적지 기반 추천 | Pleos 내비게이션의 목적지 이름·주소·좌표를 받아 주변 Odii 오디오 콘텐츠 조회 |
+| 일반 콘텐츠 청취 | 목적지가 없어도 기본 콘텐츠 이용. 탐색에서 제목·주제 검색과 카테고리 필터 제공 |
+| 오디오 플레이어 | 썸네일·재생 시간·진행률, 재생/일시정지·이전/다음·30초 이동, 콘텐츠별 이어듣기 |
+| 재생 목록 | 목록 선택, 드래그 또는 이동 메뉴로 재생 순서 변경 |
+| 주행 중 화면 | 기본 오디오 제어와 인접 콘텐츠 전환 중심의 화면 제공. 탐색·검색·퀴즈는 제한 |
+| 운행 후 퀴즈 | 청취 완료 대본에서 최대 10문제를 준비하고 확보한 문제 수에 따라 학습 분량 선택 |
+| 해설과 기록 | 보기 3개의 객관식 문제, 정답·해설·대본 근거·결과와 풀이 진행 상황 저장 |
+| 보관함 | 청취 완료 콘텐츠를 물약 묶음으로 보관. 퀴즈 미완료는 회색, 완료는 컬러로 표시 |
+| MY POT | 최근 종료 운행의 저장된 퀴즈 이어풀기·결과 확인 |
+
+### 청취가 물약이 되는 흐름
+
+**콘텐츠 선택 → 운행 중 청취 → 주차 후 퀴즈 → 컬러 물약 → 보관함에서 기록 확인**
+
+- 실제 청취 구간이 누적 **80% 이상**인 콘텐츠를 완료로 판단합니다. 탐색바나 30초 이동으로 건너뛴 구간은 청취량에 포함하지 않습니다.
+- 동일 콘텐츠·대본·재생 방식의 최초 완료를 기준으로 운행 또는 자유 청취 날짜에 귀속합니다. 재청취로 같은 콘텐츠의 물약을 중복 생성하지 않습니다.
+- 물약 묶음은 준비된 **19종 이미지 중 하나**를 선택해 유지합니다. 관련 퀴즈를 끝까지 풀면 정답 수와 관계없이 컬러로 표시됩니다.
+- 운행 종료 화면의 구슬은 완료 에피소드 수에 따라 좌우에서 투입되는 장식입니다. 최대 6개를 표시하며 퀴즈 채점이나 완료 판정에는 영향을 주지 않습니다.
+
+## 설치와 실행
+
+1. Pleos Connect v2.1.0 가상 기기를 실행합니다.
+2. 위 Release APK를 다운로드하고 실행 중인 에뮬레이터 화면 안으로 끌어다 놓습니다.
+3. 앱 목록에서 **POTQUEST**를 실행합니다.
+4. 정차 상태에서 표시되는 차량 상태 관련 권한 요청을 허용하고 인터넷 연결을 확인합니다.
+5. 내비 목적지를 설정하거나 홈·탐색에서 콘텐츠를 선택합니다.
+
+**기존 설치와 기록**
+- 기존 Release 1.0에서 1.0.1로는 덮어 설치할 수 있습니다. 청취·퀴즈 기록을 유지하고 기본 병으로 표시되던 물약 이미지를 복구합니다.
+- 개발용 Debug 앱은 서명키가 달라 Release로 덮어 설치할 수 없습니다. `INSTALL_FAILED_UPDATE_INCOMPATIBLE`이 나오면 별도 Pleos 가상 기기에 설치합니다.
+- 기록을 보존하려면 기존 앱을 삭제하거나 기기를 초기화하지 않습니다. 기록은 기기 내부에 저장되며 앱 삭제·데이터 초기화·AVD 초기화 시 소실될 수 있습니다. 계정 동기화는 제공하지 않습니다.
+
+## 권장 시연 순서
+
+첫 설치 상태의 Pleos 기기에서 **아직 완료하지 않은 대본 포함 오디오**로 진행하면 전체 흐름을 확인하기 쉽습니다.
+
+1. **목적지 설정**: Pleos 내비게이션에서 예를 들어 부산 해운대를 목적지로 설정합니다.
+2. **추천 확인**: POTQUEST 홈에서 목적지 주변 이야기와 썸네일을 확인합니다. 콘텐츠·이미지 제공 여부는 Odii 응답에 따라 달라집니다.
+3. **청취 시작**: 정차 상태에서 콘텐츠를 골라 재생합니다.
+4. **운행 시작**: Virtual Console에서 기어를 D, 속도를 0보다 크게 설정합니다. 앱이 주행용 오디오 화면으로 전환되는지 확인합니다.
+5. **청취 완료**: 건너뛰지 않고 80% 이상 듣습니다. 최초 시연은 한 편을 끝까지 듣는 것을 권장합니다.
+6. **운행 종료**: 속도를 0으로 낮추고 기어를 P로 변경합니다. 주행 제한이 해제된 상태가 약 5초 유지되면 종료 안내가 표시됩니다.
+7. **퀴즈**: **퀴즈 물약 완성하기 → 문제 준비 → 학습 분량 선택 → 지금 퀴즈 풀기**로 진행합니다. 보기 선택 후 **정답 확인**에서 해설과 대본 근거를 볼 수 있습니다.
+8. **결과와 보관함**: 마지막 문제의 결과를 확인한 뒤 보관함에서 컬러 물약과 저장된 청취·문제·답안을 확인합니다.
+9. **기록 복원**: 앱을 종료했다가 다시 실행해 보관함과 이어듣기 기록이 유지되는지 확인합니다. 최근 운행의 저장된 퀴즈는 MY POT에서 다시 열 수 있습니다.
+
+퀴즈 분량은 **가볍게(최대 2문제)**, **충분히(최대 5문제, 3개 이상 확보 시)**, **깊게(확보한 전체 최대 10문제, 6개 이상 확보 시)**로 나뉩니다. 근거가 충분한 문제만 제공하므로 10문제를 요청해도 적은 수가 생성될 수 있습니다.
+
+### Virtual Console 연결
+
+에뮬레이터를 실행한 뒤 Android SDK의 `adb`를 사용할 수 있는 터미널에서 실행합니다.
+
+```shell
+adb devices
+adb -s <테스트 기기 ID> forward tcp:8088 tcp:8088
 ```
 
-기기 테스트가 끝난 뒤 앱이 제거됐으면 다시 Run/installDebug로 설치한다. Gradle 기기 테스트의 정리 과정에서 앱이 제거된 사례가 있으므로 보관할 사용자 기록이 있는 기기에서는 별도 테스트 AVD를 권장한다. 앱 삭제/데이터 초기화 시 Room 기록이 삭제되며 자동 복원은 보장하지 않는다.
+`<테스트 기기 ID>`는 첫 명령에 표시된 값(예: `emulator-5554`)으로 바꿉니다. PC 브라우저에서 **http://127.0.0.1:8088/** 를 열고 **Motion**에서 기어·속도를 설정합니다. 기기를 여러 개 켰을 때는 APK를 설치한 기기 ID를 지정합니다.
 
-Windows 빌드/테스트:
+## 테스트 환경
+
+| 항목 | 개발·검증 환경 |
+| --- | --- |
+| IDE / 개발 OS | Android Studio / Windows |
+| 에뮬레이터 | Pleos Connect v2.1.0 |
+| 시스템 | Android 14 · API 34 · x86_64 |
+| 기본 디스플레이 | 2560 × 1440px · 160dpi |
+| 추가 디스플레이 설정 | 400 × 600px · 120dpi |
+| 앱 화면 영역 | Pleos 시스템의 분할 화면과 창 크기에 따라 변경 |
+| Android 빌드 설정 | minSdk 28 · compileSdk/targetSdk 37 |
+| 앱 | Kotlin · Jetpack Compose · Material 3 |
+| 오디오 / 저장 | Media3 / Room |
+| 외부 서버 | AWS Lightsail · Node.js 22 · Docker · Caddy HTTPS |
+
+에뮬레이터 및 화면 규격은 사용한 AVD 설정 기준입니다. API 28 이상이라는 설치 조건만으로 일반 Android 기기에서 Pleos 연동이 지원되는 것은 아닙니다.
+
+## 서버와 데이터
+
+```text
+POTQUEST 앱 ── HTTPS ── AWS 서버 ── Odii API
+                               └─ OpenAI API
+```
+
+- 관광 오디오·대본·사진은 **한국관광공사 Odii**의 실제 응답을 사용합니다. 목적지 없음·조회 실패·추천 없음 상태에서도 기본 콘텐츠는 이용할 수 있습니다.
+- 퀴즈는 해당 운행에 귀속된 완료 콘텐츠의 대본으로 생성합니다. 대본과 문제 수 등을 외부 서버·OpenAI에 전달하며, 운행 시각·목적지 좌표·청취 구간은 OpenAI에 보내지 않습니다.
+- Odii 조회에는 목적지 좌표 또는 검색어를 중계 서버로 전달합니다. 음원·이미지는 제공된 HTTPS 주소에서 불러옵니다.
+- **Odii·OpenAI 키와 공통 퀴즈 토큰은 공개 APK에 포함하지 않습니다.** 운영자는 서버에 키를 설정하며 심사위원은 별도 설정하지 않습니다.
+- 청취 구간·재개 위치·물약 귀속·퀴즈 문제와 답안은 기기 내부 Room에 저장합니다. 서버가 기기 기록을 계정 단위로 동기화하지 않습니다.
+- 운영자는 심사 기간 동안 AWS 인스턴스와 서버 컨테이너를 유지합니다. 개발자 PC·Android Studio·SSH 창은 켜 둘 필요가 없습니다.
+
+공개 서비스의 유료 호출량을 통제하기 위해 퀴즈는 IP당 시간당 5회, 전체 UTC 일일 30회·누적 100회로 제한합니다. 실패한 생성 시도도 포함하며 컨테이너 재시작으로 누적 사용량을 초기화하지 않습니다. 이는 금액 단위 결제 한도나 완전한 남용 차단을 의미하지 않습니다. 운영·제한·배포 설정은 [서버 README](quiz-server/README.md)를 참고하세요.
+
+## 확인된 검증과 범위
+
+| 검증 | 확인한 내용 |
+| --- | --- |
+| Release 1.0.1 | 빌드·전용 서명 검증·기존 Release 위 업데이트 설치 |
+| 물약 Release 검사 4개 | 최적화된 APK의 19종 이미지 디코딩, 기본 병 복구, 청취·퀴즈 보존 및 재실행 후 이미지 유지 |
+| 실제 보관함 | 물약 컬러 표시, 기존 청취·퀴즈 결과와 이어듣기 위치 유지 |
+| 공개 서버 | 키·토큰 입력 없이 실제 Odii 20건 조회·썸네일 응답·OpenAI 한글 문제 생성과 대본 근거 검사 |
+| 요청 제한 | 잘못된 연속 요청의 HTTP 429 차단·컨테이너 재시작 후 사용량 보존 |
+| 기존 자동 검사 | 앱 JVM 단위 테스트 37개·서버 테스트 15개 통과 |
+
+위 항목은 수행한 범위의 검증입니다. 모든 목적지·실제 음원·운행부터 전체 퀴즈 풀이까지의 조합, 실제 차량의 미디어 키·통화·긴급 안내·Suspend 동작은 추가 검증 대상입니다. 자세한 결과는 [개발 진행 상태](docs/PROGRESS.md)에 구분해 기록했습니다.
+
+## 현재 제한과 확인 방법
+
+| 상황 | 현재 동작 / 확인 방법 |
+| --- | --- |
+| 재청취했는데 종료 완료 수가 0 | 기존 물약에 이미 귀속된 콘텐츠는 새 운행의 출제 대상에서 제외될 수 있습니다. 최초 완료 귀속 필터 때문에 종료 안내가 부정확해지는 알려진 문제가 있어, 아직 완료하지 않은 콘텐츠로 시연합니다. |
+| 퀴즈가 열리지 않음 | 실제 운행 관측, 대본 포함 완료 콘텐츠, P·속도 0·주행 제한 해제 조건을 확인합니다. 도착 이벤트만으로 안전한 주차라고 판단하지 않습니다. |
+| 목적지 추천이 없거나 썸네일이 없음 | 목적지 좌표·인터넷·Odii 제공 데이터를 확인합니다. 데이터가 없는 상태를 가짜 콘텐츠로 대체하지 않습니다. |
+| 요청 제한 / 서버 오류 | 요청 빈도·하루/누적 상한·서버 상태 확인이 필요합니다. 예시 문제로 자동 대체하지 않습니다. |
+| TTS 콘텐츠 | 직접 등록한 원고는 Pleos TTS로 재생합니다. 정밀한 위치 탐색·일시정지·위치 이어듣기는 지원하지 않습니다. |
+| 남은 시간 기반 추천 | SDK의 남은 시간 원본값은 수신하지만 단위·갱신 검증 및 시간에 맞춘 추천 정렬은 미완료입니다. 현재 추천은 장소·지역을 기준으로 합니다. |
+| 보관함과 퀘스트 | 보관함은 기록 조회용이며 과거/자유 청취의 새 퀴즈 생성·이어풀기는 지원하지 않습니다. 퀘스트는 콘텐츠 선택 경로이며 별도 퀘스트 보상은 미구현입니다. |
+| 탐색과 인기 목록 | 검색·카테고리는 앱이 확보한 콘텐츠 안에서 동작합니다. 인기 순위 집계는 준비 중입니다. |
+| 오디오 끊김 | 에뮬레이터 재생 및 녹화에서 끊김이 보고됐으며 원인·개선 여부는 미확정입니다. |
+
+## 향후 고도화 방향
+
+아래 항목은 **현재 제출 버전에 포함되지 않은 개발 계획**입니다. 실제 SDK 지원 범위와 사용성 검증을 거쳐 단계적으로 확장할 예정입니다.
+
+- **남은 주행시간 기반 추천:** 목적지와 남은 주행시간, 콘텐츠 길이를 함께 고려해 도착 전 들을 수 있는 추천 목록을 구성합니다.
+- **음성 명령 조작:** 재생·일시정지·다음 콘텐츠 이동 등을 음성으로 요청할 수 있도록 확장합니다. 현재 제공하는 TTS 원고 재생과는 별도의 기능입니다.
+- **오늘의 오디오:** 일별 청취 집계와 주제별 추천을 활용해 탐색 화면에서 새로운 콘텐츠를 발견할 수 있도록 합니다.
+
+<details>
+<summary><strong>개발자용: 빌드·검사·서명 설정</strong></summary>
+
+### 소스에서 빌드
+
+1. 저장소를 Clone하고 Android Studio에서 프로젝트 루트를 엽니다.
+2. Android SDK와 Pleos 시스템 이미지를 준비하고 Gradle Sync를 실행합니다. Pleos Maven 저장소에 접근할 수 있어야 합니다.
+3. `local.properties`에 PC의 `sdk.dir`을 설정하고, 배포 서버를 사용할 경우 다음 주소를 추가합니다.
+
+```properties
+QUIZ_API_URL=https://api.potquest.app/quiz
+```
+
+앱 기본 퀴즈 주소는 로컬 개발용 `http://10.0.2.2:8787/quiz`입니다. Odii는 배포된 HTTPS 중계 서버를 사용합니다. Odii·OpenAI 키를 앱 설정에 추가하지 않습니다.
+
 ```powershell
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
-# 에뮬레이터가 연결된 경우
-.\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
-## 심사용 APK와 퀴즈 사용
-- 제출용 APK: [GimguiStudio_POTQUEST_release.apk 다운로드](https://github.com/wonjoon9706/GimguiStudio/raw/refs/heads/main/apk/GimguiStudio_POTQUEST_release.apk) ([저장소 내 파일](apk/GimguiStudio_POTQUEST_release.apk)). Pleos Connect v2.1.0 환경에 설치하고 인터넷에 연결한다. 심사위원/테스터는 Node.js, .env, OpenAI 키 또는 별도 로그인을 설정할 필요가 없다.
-- 이 APK는 `https://api.potquest.app/quiz`의 AWS Lightsail 퀴즈 서버에 연결한다. 개발자 PC·Android Studio·SSH 창은 꺼도 되며, 운영자가 AWS 인스턴스와 퀴즈 컨테이너를 심사 기간 동안 유지해야 한다.
-- 종료 안내 → '퀴즈 물약 완성하기' → 문제 준비 → 가볍게/충분히/깊게 선택 → 풀이/해설/결과 순서. 확보한 문제가 적으면 가능한 분량만 활성화한다. P·정지·UX 제한 해제 상태에서만 퀴즈를 허용한다.
-- 운행별 청취·콘텐츠별 이어듣기·퀴즈 풀이·보관함은 기기 내부 Room에 저장한다. 누적80% 청취 완료와 해당 운행의 최초 완료 귀속이 출제 대상 판단에 사용된다. seek로 건너뛴 구간은 청취로 세지 않는다.
-- QA는 아직 완료하지 않은 대본 포함 오디오로 진행한다. 기존 포션에 귀속된 오디오를 다시 들으면 종료 화면에서 완료0개로 보일 수 있는 알려진 문제가 있다.
-- 2026-11-15 공개 모드 AWS 배포 완료. 외부 HTTPS에서 키/토큰 없이 실제 Odii20건·썸네일200·OpenAI 한글1문제/대본 근거 검증 성공. 잘못된 연속 요청은429 차단, 컨테이너 재시작 후 사용량 파일 불변 확인. 서버 테스트15개·앱 단위37개·Release 빌드/서명·APK 키 비포함 검사 및 별도 Pleos 설치/실행 통과. 실제 운행부터 전체 풀이/결과까지의 공개 모드 UI 회귀는 추가 검증 대상이다.
-- 제출 APK는 전용 키로 서명한 Release 빌드이며 `apk/` 폴더에 소스와 함께 제공한다. 기존 `POTQUEST-cloud-demo.apk`는 별도 Debug 시연 파일이다. 두 파일은 서명키가 달라 덮어 설치할 수 없다. 기존 기록을 보관하려면 별도 테스트 AVD에 Release를 설치한다. 앱 삭제 시 Room 기록이 삭제된다.
-- 제출 페이지에는 이 저장소 주소와 위 APK 다운로드 링크를 입력한다. 이 파일 준비는 제공된 GitHub/APK 업로드 안내에 따른 것이며, 전체 공모전 심사 기준 충족을 보증하지 않는다.
+AGP 9.5.1 / Gradle 9.6.0을 사용합니다. Gradle 실행 JDK는 Android Studio의 Gradle JDK 설정을 사용하며 Java 소스/타깃 11 설정과 구분합니다. Debug를 별도 기기에 설치하려면 Run 또는 `:app:installDebug`를 사용합니다. Git push/pull만으로 앱이 설치되지는 않습니다.
 
-## 개발자가 직접 빌드할 때
-- `local.properties`에는 기존 `sdk.dir`을 유지하고 `QUIZ_API_URL=https://api.potquest.app/quiz`를 설정한다. 기본 로컬 개발 주소는 `http://10.0.2.2:8787/quiz`다.
-- Odii는 `https://api.potquest.app/odii`를 사용한다. 앱은 ODII_SERVICE_KEY를 읽거나 APK에 포함하지 않으며, 공통 QUIZ_ACCESS_TOKEN도 포함하지 않는다.
-- 키를 서버로 옮기는 작업은 앱과 서버를 함께 배포해야 한다. 이전 Debug APK는 공개 서버에서 동작이 달라질 수 있으므로 새 버전으로 검증한다.
+### Release와 회귀 검사
 
-## 로컬 퀴즈 서버 개발
-- 서버를 로컬에서 개발할 때만 Node.js22 이상을 설치하고 `quiz-server/.env.example`을 같은 폴더의 `.env`로 복사한다.
-- 서버 `.env`에 OPENAI_API_KEY와 ODII_SERVICE_KEY를 설정한다. 키는 앱·Git에 넣지 않는다. 공개 모드는 영구 사용량 파일과 서버 측 제한이 필수다.
-- `quiz-server` 폴더에서 `npm start` 실행 후 `http://127.0.0.1:8787/health`를 확인한다. ready=true는 키 값의 존재이며 실제 유효성은 생성 요청으로 확인한다.
-- 컨테이너의 서버 환경 변수 변경은 단순 docker restart로 반영되지 않는다. 환경 파일을 다시 읽도록 컨테이너를 재생성해야 한다. AWS 설정·요청 제한·키 관리 상세는 [서버 안내](quiz-server/README.md)를 참고한다.
-- 공개 모드는 동시 생성1건, IP당 시간당5회, 서버 전체 UTC 일일30회·누적100회로 제한한다. 실패도 포함하고 호스트 사용량 파일로 재시작 시 보존한다. 초기 배포 시 이전 사용을 감안해 누적20회부터 시작한다. 금액 단위 결제 한도나 완전한 남용 방지는 아니며, AWS 운영비·OpenAI 사용료는 별개다.
+로컬 `keystore.properties`에 `storeFile`, `storePassword`, `keyAlias`, `keyPassword`를 설정합니다. 설정이 없으면 Release가 서명되지 않으므로 배포하지 않습니다. 이후 업데이트에는 같은 서명키를 사용합니다.
 
-## 협업 흐름
-- main은 공유 기준 브랜치로 사용하고 기능별 브랜치에서 작업한다.
-- 작업 전 AGENTS.md, docs/PROJECT.md, docs/PROGRESS.md와 관련 코드를 확인한다.
-- 최신 main에서 브랜치를 만든다. 기존 미커밋 변경은 먼저 정리한다.
 ```powershell
-git switch main
-git pull --ff-only
-git switch -c feature/explore
+.\gradlew.bat :app:assembleRelease :app:assembleReleaseAndroidTest -PandroidTestBuildType=release
 ```
-- 작은 단위로 수정하고 빌드·테스트 후 해당 파일만 선택해 커밋한다.
-```powershell
-git add app/src/main/java/com/example/pleosaudioguide/ui/ExploreScreen.kt
-git commit -m "Add explore categories"
-git push -u origin feature/explore
-```
-- GitHub에서 main 대상 Pull Request를 만들고 팀원이 확인한 뒤 병합한다. main 직접 push와 강제 push는 피한다.
-- 작업 도중 main 변경을 반영할 때는 git fetch origin 후 기능 브랜치에서 git merge origin/main을 사용한다. 충돌은 내용을 확인해 해결하고 다시 빌드한다.
-- 기능·설계 변경과 직접 수행한 검증 결과는 관련 docs 문서도 함께 갱신한다.
 
-## 탐색 담당자 작업 범위
-- 진입점: app/src/main/java/com/example/pleosaudioguide/ui/ExploreScreen.kt
-- ExploreScreen(contents, canPlay, onPlay, modifier) 계약을 유지하고 검색·카테고리·목록 UI를 확장한다.
-- 콘텐츠 재생은 onPlay(목록, 선택 인덱스)를 호출한다.
-- 전달된 modifier를 화면 루트에 적용한다.
-- 공통 하단 메뉴·미니 플레이어·재생 ViewModel·SDK는 새로 만들지 않는다.
-- 공통 프레임은 ui/GuideApp.kt, 홈은 ui/HomeScreen.kt. 공통 함수 시그니처나 데이터 모델 변경이 필요하면 담당자끼리 먼저 합의한다.
-- 탐색 화면의 기본 목록·재생 연결은 이미 구현돼 있다. 중복 개발하지 않는다.
+출력:
+- 앱: `app/build/outputs/apk/release/app-release.apk`
+- 테스트: `app/build/outputs/apk/androidTest/release/app-release-androidTest.apk`
 
-## 1.0.1 물약 이미지 수정
-- Release 최적화로 누락되던 물약19종을 명시적으로 보존한다. 기존 기본 병으로 저장된 항목은 이미지 정보만 복구하고 청취·퀴즈 결과를 유지한다.
-- 기존 Release 사용자에게는 같은 서명으로 덮어 설치하는 업데이트다. 앱을 삭제하거나 데이터를 지울 필요가 없다. 최적화된 실제 APK의 이미지19종 로딩/저장 복구·보존 검사4개와 사용자 보관함 표시를 확인했다.
+기본 테스트 변형은 debug입니다. Release 물약 검사는 두 APK를 같은 기기에 `adb install -r`로 설치한 뒤 `PotionArtworkReleaseTest`와 `LibraryStoreTest`를 `am instrument`로 직접 실행합니다. 테스트는 별도 임시 DB를 사용합니다. Gradle connected 테스트의 정리 과정에서 앱이 제거된 사례가 있으므로 사용자 기록이 있는 기기는 피합니다.
 
-## Release 물약 회귀 검사
-- `PotionArtwork`에 등록한19종을 명시적으로 참조한다. 새 이미지는 drawable 파일과 맵을 함께 추가한다.
-- 서명 설정 후 `./gradlew.bat :app:assembleRelease :app:assembleReleaseAndroidTest -PandroidTestBuildType=release`로 최적화된 앱과 같은 서명의 테스트 APK를 만든다. 기본 테스트 변형은 debug를 유지한다.
-- 사용자 기록이 있는 기기에서는 Gradle connected 테스트의 제거/정리 대신 두 APK를 adb install -r로 설치하고, `PotionArtworkReleaseTest`와 `LibraryStoreTest`를 am instrument로 직접 실행한다. 테스트는 별도 임시 DB만 사용한다.
-- 배포 APK에서19종 존재·실제 디코딩, 기존 placeholder 복구와 청취/퀴즈 보존·재실행 후 이미지 고정을 검사한다. 보관함 실제 표시도 기기에서 확인한 뒤 APK를 교체한다.
+물약 이미지를 추가할 때는 drawable 파일과 `PotionArtwork` 맵을 함께 갱신하고 최적화된 APK의 포함·로딩을 확인합니다. 제출 파일을 교체하기 전 실제 보관함 표시와 기록 보존도 확인합니다.
 
-## Release 빌드와 서명키 보관
-- `keystore.properties`에 `storeFile`, `storePassword`, `keyAlias`, `keyPassword`를 설정하면 `:app:assembleRelease`에서 해당 키로 서명한다. 설정이 없으면 서명 없는 Release가 생성되므로 그대로 제출하지 않는다.
-- 이 PC의 `potquest-release.jks`와 `keystore.properties`는 Git에서 제외한다. 두 파일은 별도 안전한 장소에 백업하고, 이후 배포도 같은 서명키를 사용한다.
+`local.properties`, 서버 `.env`, SSH 키, `potquest-release.jks`, `keystore.properties`는 Git에 넣지 않습니다. 서명키와 암호 파일은 별도 안전한 장소에 백업합니다.
 
-## 공유 제외
-local.properties, 일반 빌드 산출물, IDE 개인 설정, 비밀키·서명 파일·토큰 원문은 커밋하지 않는다. 공모전 배포용으로 검증한 `apk/GimguiStudio_POTQUEST_release.apk`만 예외로 공유한다. 새 APK에는 Odii·OpenAI 키와 공통 퀴즈 토큰을 포함하지 않는다. 서버 환경 파일과 앱 서명 비밀키도 포함하지 않는다.
-Gradle Wrapper, 앱 소스·리소스·테스트, Gradle 설정, AGENTS.md와 docs는 공유한다.
+</details>
 
-## 현재 제한
-퀘스트 보상은 미구현이다. 보관함은 4칸×3줄 선반·포션/오디오/저장 퀴즈 상세 조회를 지원하며, 보관함에서 과거/자유 청취 퀴즈 생성·이어풀기는 미구현이다. MY POT에는 최근 운행 퀴즈 재진입이 있다. 실제 음원은 콘텐츠별 이어듣기를 지원하며, 시연 TTS는 중지 후 처음부터 다시 듣는다. LLM 출제 정확성/실제 차량 시나리오는 추가 검증이 필요하다.
-남은 시간 원본값은 수신하지만 단위 검증과 시간 기반 추천 정렬은 미완료다.
-자세한 완료/검증/다음 작업은 docs/PROGRESS.md를 참고한다.
+## 데이터·라이선스 및 개발 문서
 
-## 팀 저장소
-https://github.com/wonjoon9706/GimguiStudio
+- [한국관광공사 관광지 오디오 가이드정보 — 공공데이터포털](https://www.data.go.kr/data/15101971/openapi.do)
+- 앱 내 관광 콘텐츠 출처: 한국관광공사 오디(Odii). 실제 음원·대본·사진 제공 여부는 응답에 따릅니다.
+- Asta Sans 글꼴: [SIL Open Font License](app/src/main/assets/licenses/asta_sans_ofl.txt)
+- [프로젝트 요구사항·설계](docs/PROJECT.md)
+- [구현·검증·알려진 문제](docs/PROGRESS.md)
+- [퀴즈·Odii 서버 실행과 운영](quiz-server/README.md)
+- [차량 오디오 정책 검토](docs/AUDIO_POLICY.md)
+- [저장소 작업 지침](AGENTS.md)
 
-Clone 주소: https://github.com/wonjoon9706/GimguiStudio.git
-공유 기준 브랜치: main. 팀원은 저장소 접근 권한을 받은 뒤 Clone하고 기능 브랜치에서 작업한다.
+팀 저장소: https://github.com/wonjoon9706/GimguiStudio
